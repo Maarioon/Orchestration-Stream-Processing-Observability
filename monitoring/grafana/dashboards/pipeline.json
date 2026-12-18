@@ -1,0 +1,19 @@
+{
+  "title": "Order stream pipeline",
+  "uid": "order-stream",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    { "id": 1, "type": "timeseries", "title": "Events/s by outcome", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [ { "expr": "sum by (outcome) (rate(processor_events_total[1m]))", "legendFormat": "{{outcome}}" } ] },
+    { "id": 2, "type": "timeseries", "title": "Invalid event ratio", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [ { "expr": "sum(rate(processor_events_total{outcome=\"dlq\"}[5m])) / clamp_min(sum(rate(processor_events_total[5m])), 1e-9)" } ] },
+    { "id": 3, "type": "timeseries", "title": "p95 processing latency", "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [ { "expr": "histogram_quantile(0.95, sum(rate(processor_event_seconds_bucket[5m])) by (le))" } ] },
+    { "id": 4, "type": "stat", "title": "Last window revenue", "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [ { "expr": "processor_window_revenue" } ] }
+  ]
+}

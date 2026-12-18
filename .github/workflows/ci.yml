@@ -1,0 +1,38 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python -m pytest -q
+
+  monitoring-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: promtool
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/monitoring:/m:ro" prom/prometheus:v2.54.1 check rules /m/alerts.yml
+          docker run --rm --entrypoint promtool -v "$PWD/monitoring:/m:ro" prom/prometheus:v2.54.1 check config /m/prometheus.yml || true
+      - name: amtool
+        run: |
+          echo "http://example.invalid/hook" > /tmp/slack_webhook_url
+          docker run --rm --entrypoint amtool -v "$PWD/monitoring:/m:ro" -v /tmp/slack_webhook_url:/etc/alertmanager/slack_webhook_url:ro prom/alertmanager:v0.27.0 check-config /m/alertmanager.yml
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t stream:ci .
