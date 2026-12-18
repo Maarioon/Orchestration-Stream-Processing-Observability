@@ -1,4 +1,4 @@
-# kafka-stream-processing-observability
+# Orchestration-Stream-Processing-Observability
 
 A small event-streaming pipeline with real monitoring: a producer publishes order events to Kafka, a stream processor keeps tumbling-window aggregates and validates every event, and the whole thing is observable through Prometheus, Grafana and Alertmanager (Slack webhook) with alert rules for lag, error rate and a stalled stream.
 
